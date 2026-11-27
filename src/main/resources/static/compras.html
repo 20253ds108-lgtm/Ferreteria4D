@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Prueba — Compras / Entradas</title>
+  <style>
+    body { font-family: sans-serif; max-width: 1000px; margin: 20px auto; padding: 0 15px; }
+    nav a { margin-right: 15px; font-weight: bold; }
+    .box { border: 1px solid #ccc; padding: 15px; margin-top: 15px; background: #fafafa; }
+    .row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; align-items: end; }
+    input, select, button { width: 100%; padding: 8px; box-sizing: border-box; margin-top: 4px; }
+    label { font-size: 13px; font-weight: bold; display: block; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+    th, td { border: 1px solid #ccc; padding: 7px; text-align: left; }
+    .total { text-align: right; font-size: 18px; font-weight: bold; margin-top: 10px; }
+    .inline-check { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; }
+    .inline-check input { width: auto; margin: 0; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="categorias.html">Categorías</a>
+    <a href="proveedores.html">Proveedores</a>
+    <a href="clientes.html">Clientes</a>
+    <a href="productos.html">Productos</a>
+    <a href="compras.html">Compras</a>
+  </nav>
+
+  <h2>Registro de Compras / Entradas de Mercancía (HU-ALM-02)</h2>
+
+  <div class="box">
+    <label>1. Selecciona el Proveedor *</label>
+    <select id="id_proveedor" onchange="cambiarProveedor()"></select>
+
+    <div class="row" style="margin-top: 15px;">
+      <div>
+        <label>Producto (solo del proveedor elegido)</label>
+        <select id="id_producto" onchange="seleccionarProducto()" disabled>
+          <option value="">-- Elige un proveedor primero --</option>
+        </select>
+      </div>
+      <div>
+        <label id="lblCantidad">Cantidad</label>
+        <input type="number" step="0.01" id="cantidad" min="0.01" placeholder="0.00">
+      </div>
+      <div>
+        <label>Costo unitario ($)</label>
+        <input type="number" step="0.01" id="costo_unitario" min="0.01" placeholder="0.00">
+      </div>
+      <div>
+        <button type="button" onclick="agregarRenglon()">+ Agregar a lista</button>
+      </div>
+    </div>
+
+    <div class="inline-check">
+      <input type="checkbox" id="actualizar_precio" checked>
+      <span>Actualizar precio de proveedor en el catálogo con este costo</span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Producto</th>
+          <th>Modalidad</th>
+          <th>Cantidad</th>
+          <th>Costo Unit.</th>
+          <th>Subtotal</th>
+          <th>Act. Precio</th>
+          <th>Quitar</th>
+        </tr>
+      </thead>
+      <tbody id="tablaCarrito"></tbody>
+    </table>
+
+    <div class="total">Total Compra: $<span id="totalCompra">0.00</span></div>
+    <button type="button" style="margin-top: 10px; font-weight: bold;" onclick="confirmarCompra()">
+      Confirmar Entrada y Sumar Stock
+    </button>
+  </div>
+
+  <h3>Historial de Compras Registradas</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>ID Compra</th>
+        <th>Fecha</th>
+        <th>Proveedor</th>
+        <th>Total</th>
+        <th>Detalle</th>
+      </tr>
+    </thead>
+    <tbody id="tablaHistorial"></tbody>
+  </table>
+
+  <div id="cajaDetalle" class="box" style="display: none;">
+    <h4 id="tituloDetalle">Detalle de Compra</h4>
+    <table>
+      <thead>
+        <tr><th>Producto</th><th>Cantidad</th><th>Costo Unitario</th><th>Subtotal</th></tr>
+      </thead>
+      <tbody id="tablaDetalle"></tbody>
+    </table>
+  </div>
+
+  <script>
+    let productosProveedor = [];
+    let carrito = [];
+
+    async function init() {
+      const res = await fetch('/api/proveedores');
+      const proveedores = await res.json();
+      document.getElementById('id_proveedor').innerHTML =
+        '<option value="">-- Selecciona un proveedor --</option>' +
+        proveedores.map(p => `<option value="${p.id_proveedor}">${p.nombre_empresa}</option>`).join('');
+      cargarHistorial();
+    }
+
+    async function cambiarProveedor() {
+      const idProv = document.getElementById('id_proveedor').value;
+      const selProd = document.getElementById('id_producto');
+      carrito = [];
+      renderCarrito();
+
+      if (!idProv) {
+        selProd.disabled = true;
+        selProd.innerHTML = '<option value="">-- Elige un proveedor primero --</option>';
+        return;
+      }
+
+      const res = await fetch(`/api/productos/proveedor/${idProv}`);
+      productosProveedor = await res.json();
+
+      selProd.disabled = false;
+      selProd.innerHTML =
+        '<option value="">-- Selecciona producto --</option>' +
+        productosProveedor.map(p =>
+          `<option value="${p.id_producto}">[${p.codigo_interno}] ${p.nombre} (Stock actual: ${p.existencia} ${p.unidad_medida})</option>`
+        ).join('');
+    }
+
+    function seleccionarProducto() {
+      const idProd = Number(document.getElementById('id_producto').value);
+      const prod = productosProveedor.find(p => p.id_producto === idProd);
+      if (!prod) return;
+
+      document.getElementById('lblCantidad').textContent = `Cantidad (${prod.unidad_medida})`;
+      document.getElementById('costo_unitario').value = prod.precio_proveedor;
+    }
+
+    function agregarRenglon() {
+      const idProd = Number(document.getElementById('id_producto').value);
+      const cantidad = Number(document.getElementById('cantidad').value);
+      const costo = Number(document.getElementById('costo_unitario').value);
+      const actPrecio = document.getElementById('actualizar_precio').checked;
+
+      if (!idProd || cantidad <= 0 || costo <= 0) {
+        alert('Selecciona un producto e ingresa cantidad y costo mayores a 0.');
+        return;
+      }
+
+      const prod = productosProveedor.find(p => p.id_producto === idProd);
+      const existente = carrito.find(item => item.id_producto === idProd);
+
+      if (existente) {
+        existente.cantidad += cantidad;
+        existente.costo_unitario = costo;
+        existente.actualizar_precio_proveedor = actPrecio;
+      } else {
+        carrito.push({
+          id_producto: prod.id_producto,
+          codigo: prod.codigo_interno,
+          nombre: prod.nombre,
+          unidad: `${prod.modalidad_venta} (${prod.unidad_medida})`,
+          cantidad: cantidad,
+          costo_unitario: costo,
+          actualizar_precio_proveedor: actPrecio
+        });
+      }
+
+      document.getElementById('cantidad').value = '';
+      renderCarrito();
+    }
+
+    function quitarRenglon(index) {
+      carrito.splice(index, 1);
+      renderCarrito();
+    }
+
+    function renderCarrito() {
+      let total = 0;
+      document.getElementById('tablaCarrito').innerHTML = carrito.map((item, idx) => {
+        const sub = item.cantidad * item.costo_unitario;
+        total += sub;
+        return `
+          <tr>
+            <td>${item.codigo}</td>
+            <td>${item.nombre}</td>
+            <td>${item.unidad}</td>
+            <td>${item.cantidad}</td>
+            <td>$${item.costo_unitario.toFixed(2)}</td>
+            <td>$${sub.toFixed(2)}</td>
+            <td>${item.actualizar_precio_proveedor ? 'Sí' : 'No'}</td>
+            <td><button type="button" onclick="quitarRenglon(${idx})">X</button></td>
+          </tr>
+        `;
+      }).join('');
+      document.getElementById('totalCompra').textContent = total.toFixed(2);
+    }
+
+    async function confirmarCompra() {
+      const idProv = document.getElementById('id_proveedor').value;
+      if (!idProv || carrito.length === 0) {
+        alert('Selecciona un proveedor y agrega al menos un producto.');
+        return;
+      }
+
+      const payload = {
+        id_proveedor: Number(idProv),
+        detalles: carrito.map(c => ({
+          id_producto: c.id_producto,
+          cantidad: c.cantidad,
+          costo_unitario: c.costo_unitario,
+          actualizar_precio_proveedor: c.actualizar_precio_proveedor
+        }))
+      };
+
+      const res = await fetch('/api/compras', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.error);
+        return;
+      }
+
+      alert('Compra registrada e inventario actualizado.');
+      carrito = [];
+      renderCarrito();
+      cambiarProveedor();
+      cargarHistorial();
+    }
+
+    async function cargarHistorial() {
+      const res = await fetch('/api/compras');
+      const compras = await res.json();
+      document.getElementById('tablaHistorial').innerHTML = compras.map(c => `
+        <tr>
+          <td>#${c.id_compra}</td>
+          <td>${c.fecha_compra ? c.fecha_compra.replace('T', ' ').substring(0, 19) : ''}</td>
+          <td>${c.proveedor ? c.proveedor.nombre_empresa : ''}</td>
+          <td>$${Number(c.total_compra).toFixed(2)}</td>
+          <td><button type="button" onclick="verDetalle(${c.id_compra})">Ver detalle</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function verDetalle(idCompra) {
+      const res = await fetch(`/api/compras/${idCompra}/detalles`);
+      const detalles = await res.json();
+      document.getElementById('tituloDetalle').textContent = `Detalle de Compra #${idCompra}`;
+      document.getElementById('tablaDetalle').innerHTML = detalles.map(d => `
+        <tr>
+          <td>${d.producto ? d.producto.nombre : ''}</td>
+          <td>${d.cantidad}</td>
+          <td>$${Number(d.costo_unitario).toFixed(2)}</td>
+          <td>$${Number(d.subtotal).toFixed(2)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('cajaDetalle').style.display = 'block';
+    }
+
+    init();
+  </script>
+</body>
+</html>
