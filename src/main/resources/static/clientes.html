@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Prueba — Clientes</title>
+    <style>
+        body { font-family: sans-serif; max-width: 900px; margin: 20px auto; padding: 0 15px; }
+        nav a { margin-right: 15px; font-weight: bold; }
+        input, textarea, button { display: block; width: 100%; margin: 6px 0 12px; padding: 8px; box-sizing: border-box; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="categorias.html">Categorías</a>
+    <a href="proveedores.html">Proveedores</a>
+    <a href="clientes.html">Clientes</a>
+</nav>
+<h2>Clientes Frecuentes (HU-ADM-07)</h2>
+
+<form id="formCli">
+    <input type="hidden" id="id_cliente">
+    <input type="text" id="nombre_completo" placeholder="Nombre completo *" required>
+    <input type="text" id="telefono" placeholder="Teléfono *" required>
+    <input type="email" id="correo" placeholder="Correo opcional">
+    <textarea id="notas" placeholder="Notas opcionales"></textarea>
+    <button type="submit">Guardar Cliente</button>
+    <button type="button" onclick="limpiar()">Cancelar edición</button>
+</form>
+
+<table>
+    <thead><tr><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Notas</th><th>Acción</th></tr></thead>
+    <tbody id="tabla"></tbody>
+</table>
+
+<script>
+    const API = '/api/clientes';
+
+    async function cargar() {
+        const res = await fetch(API);
+        const data = await res.json();
+        document.getElementById('tabla').innerHTML = data.map(c => `
+        <tr>
+          <td>${c.id_cliente}</td>
+          <td>${c.nombre_completo}</td>
+          <td>${c.telefono}</td>
+          <td>${c.correo || ''}</td>
+          <td>${c.notas || ''}</td>
+          <td><button onclick='editar(${JSON.stringify(c)})'>Editar</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function editar(c) {
+        document.getElementById('id_cliente').value = c.id_cliente;
+        document.getElementById('nombre_completo').value = c.nombre_completo;
+        document.getElementById('telefono').value = c.telefono;
+        document.getElementById('correo').value = c.correo || '';
+        document.getElementById('notas').value = c.notas || '';
+    }
+
+    function limpiar() {
+        document.getElementById('formCli').reset();
+        document.getElementById('id_cliente').value = '';
+    }
+
+    document.getElementById('formCli').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('id_cliente').value;
+        const body = {
+            nombre_completo: document.getElementById('nombre_completo').value,
+            telefono: document.getElementById('telefono').value,
+            correo: document.getElementById('correo').value,
+            notas: document.getElementById('notas').value
+        };
+        const res = await fetch(id ? `${API}/${id}` : API, {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            alert(err.error);
+            return;
+        }
+        limpiar();
+        cargar();
+    });
+
+    cargar();
+</script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Prueba — Productos e Inventario</title>
+    <style>
+        body { font-family: sans-serif; max-width: 1100px; margin: 20px auto; padding: 0 15px; }
+        nav a { margin-right: 15px; font-weight: bold; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        input, select, button { width: 100%; padding: 8px; box-sizing: border-box; margin-top: 4px; }
+        label { font-size: 13px; font-weight: bold; display: block; margin-top: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
+        th, td { border: 1px solid #ccc; padding: 7px; text-align: left; }
+        .inactivo { background-color: #f8d7da; color: #721c24; }
+        .toolbar { margin: 15px 0; display: flex; gap: 10px; }
+        .toolbar button { width: auto; }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="categorias.html">Categorías</a>
+    <a href="proveedores.html">Proveedores</a>
+    <a href="clientes.html">Clientes</a>
+    <a href="productos.html">Productos</a>
+</nav>
+
+<h2>Catálogo de Productos e Inventario (HU-ADM-03, 04, 06 / HU-ALM-03 / HU-MOS-03)</h2>
+
+<form id="formProd">
+    <input type="hidden" id="id_producto">
+    <div class="grid">
+        <div>
+            <label>Código interno *</label>
+            <input type="text" id="codigo_interno" placeholder="Ej. TOR-001" required>
+        </div>
+        <div>
+            <label>Nombre del producto *</label>
+            <input type="text" id="nombre" placeholder="Ej. Tornillo hexagonal 1/4" required>
+        </div>
+        <div>
+            <label>Categoría *</label>
+            <select id="id_categoria" required></select>
+        </div>
+
+        <div>
+            <label>Proveedor único *</label>
+            <select id="id_proveedor" required></select>
+        </div>
+        <div>
+            <label>Modalidad de venta *</label>
+            <select id="modalidad_venta" onchange="ajustarUnidad()" required>
+                <option value="pieza">Por pieza</option>
+                <option value="medida">Por unidad de medida</option>
+            </select>
+        </div>
+        <div>
+            <label>Unidad de medida *</label>
+            <input type="text" id="unidad_medida" value="pieza" placeholder="pieza, metro, kg, litro" required>
+        </div>
+
+        <div>
+            <label>Precio proveedor ($) *</label>
+            <input type="number" step="0.01" id="precio_proveedor" required>
+        </div>
+        <div>
+            <label>Precio venta ($) *</label>
+            <input type="number" step="0.01" id="precio_venta" required>
+        </div>
+        <div>
+            <label>Venta mínima *</label>
+            <input type="number" step="0.01" id="venta_minima" value="1" required>
+        </div>
+
+        <div>
+            <label>Existencia inicial *</label>
+            <input type="number" step="0.01" id="existencia" value="0" required>
+        </div>
+        <div>
+            <label>Ubicación en anaquel</label>
+            <input type="text" id="ubicacion" placeholder="Ej. Pasillo A - Estante 2">
+        </div>
+        <div>
+            <label>Estado</label>
+            <select id="activo">
+                <option value="true">Activo</option>
+                <option value="false">Inactivo</option>
+            </select>
+        </div>
+    </div>
+
+    <div style="margin-top: 12px; display: flex; gap: 10px;">
+        <button type="submit">Guardar Producto</button>
+        <button type="button" onclick="limpiar()">Cancelar edición</button>
+    </div>
+</form>
+
+<div class="toolbar">
+    <button onclick="cargarProductos('/api/productos')">Ver Todos (Admin / Almacén)</button>
+    <button onclick="cargarProductos('/api/productos/activos')">Ver Solo Activos (Mostrador HU-MOS-03)</button>
+</div>
+
+<table>
+    <thead>
+    <tr>
+        <th>Código</th>
+        <th>Producto</th>
+        <th>Categoría</th>
+        <th>Proveedor</th>
+        <th>Modalidad / Unidad</th>
+        <th>P. Prov</th>
+        <th>P. Venta</th>
+        <th>Mínima</th>
+        <th>Stock</th>
+        <th>Ubicación</th>
+        <th>Estado</th>
+        <th>Acciones</th>
+    </tr>
+    </thead>
+    <tbody id="tabla"></tbody>
+</table>
+
+<script>
+    const API = '/api/productos';
+
+    async function cargarCatalogos() {
+        const [resCat, resProv] = await Promise.all([
+            fetch('/api/categorias'),
+            fetch('/api/proveedores')
+        ]);
+        const categorias = await resCat.json();
+        const proveedores = await resProv.json();
+
+        document.getElementById('id_categoria').innerHTML =
+            '<option value="">-- Selecciona categoría --</option>' +
+            categorias.map(c => `<option value="${c.id_categoria}">${c.nombre_categoria}</option>`).join('');
+
+        document.getElementById('id_proveedor').innerHTML =
+            '<option value="">-- Selecciona proveedor --</option>' +
+            proveedores.map(p => `<option value="${p.id_proveedor}">${p.nombre_empresa}</option>`).join('');
+    }
+
+    function ajustarUnidad() {
+        const mod = document.getElementById('modalidad_venta').value;
+        const unidad = document.getElementById('unidad_medida');
+        if (mod === 'pieza') {
+            unidad.value = 'pieza';
+        } else if (unidad.value === 'pieza') {
+            unidad.value = '';
+            unidad.placeholder = 'metro, kg, litro...';
+        }
+    }
+
+    async function cargarProductos(endpoint = API) {
+        const res = await fetch(endpoint);
+        const data = await res.json();
+        document.getElementById('tabla').innerHTML = data.map(p => `
+        <tr class="${p.activo ? '' : 'inactivo'}">
+          <td>${p.codigo_interno}</td>
+          <td>${p.nombre}</td>
+          <td>${p.categoria ? p.categoria.nombre_categoria : ''}</td>
+          <td>${p.proveedor ? p.proveedor.nombre_empresa : ''}</td>
+          <td>${p.modalidad_venta} (${p.unidad_medida})</td>
+          <td>$${p.precio_proveedor}</td>
+          <td>$${p.precio_venta}</td>
+          <td>${p.venta_minima}</td>
+          <td><strong>${p.existencia}</strong></td>
+          <td>${p.ubicacion || '-'}</td>
+          <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
+          <td>
+            <button onclick='editar(${JSON.stringify(p)})'>Editar</button>
+            <button onclick='toggleEstado(${p.id_producto}, ${!p.activo})'>
+              ${p.activo ? 'Desactivar' : 'Activar'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function editar(p) {
+        document.getElementById('id_producto').value = p.id_producto;
+        document.getElementById('codigo_interno').value = p.codigo_interno;
+        document.getElementById('nombre').value = p.nombre;
+        document.getElementById('id_categoria').value = p.categoria.id_categoria;
+        document.getElementById('id_proveedor').value = p.proveedor.id_proveedor;
+        document.getElementById('modalidad_venta').value = p.modalidad_venta;
+        document.getElementById('unidad_medida').value = p.unidad_medida;
+        document.getElementById('precio_proveedor').value = p.precio_proveedor;
+        document.getElementById('precio_venta').value = p.precio_venta;
+        document.getElementById('venta_minima').value = p.venta_minima;
+        document.getElementById('existencia').value = p.existencia;
+        document.getElementById('ubicacion').value = p.ubicacion || '';
+        document.getElementById('activo').value = String(p.activo);
+    }
+
+    function limpiar() {
+        document.getElementById('formProd').reset();
+        document.getElementById('id_producto').value = '';
+        document.getElementById('unidad_medida').value = 'pieza';
+        document.getElementById('venta_minima').value = '1';
+        document.getElementById('existencia').value = '0';
+    }
+
+    async function toggleEstado(id, nuevoEstado) {
+        const res = await fetch(`${API}/${id}/estado`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ activo: nuevoEstado })
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            alert(err.error);
+            return;
+        }
+        cargarProductos();
+    }
+
+    document.getElementById('formProd').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('id_producto').value;
+        const body = {
+            codigo_interno: document.getElementById('codigo_interno').value,
+            nombre: document.getElementById('nombre').value,
+            categoria: { id_categoria: Number(document.getElementById('id_categoria').value) },
+            proveedor: { id_proveedor: Number(document.getElementById('id_proveedor').value) },
+            modalidad_venta: document.getElementById('modalidad_venta').value,
+            unidad_medida: document.getElementById('unidad_medida').value,
+            precio_proveedor: Number(document.getElementById('precio_proveedor').value),
+            precio_venta: Number(document.getElementById('precio_venta').value),
+            venta_minima: Number(document.getElementById('venta_minima').value),
+            existencia: Number(document.getElementById('existencia').value),
+            ubicacion: document.getElementById('ubicacion').value,
+            activo: document.getElementById('activo').value === 'true'
+        };
+
+        const res = await fetch(id ? `${API}/${id}` : API, {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+
+        if (!res.ok) {
+            const err = await res.json();
+            alert(err.error);
+            return;
+        }
+
+        limpiar();
+        cargarProductos();
+    });
+
+    cargarCatalogos();
+    cargarProductos();
+</script>
+</body>
+</html>

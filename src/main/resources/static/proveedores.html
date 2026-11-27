@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Prueba — Proveedores</title>
+    <style>
+        body { font-family: sans-serif; max-width: 900px; margin: 20px auto; padding: 0 15px; }
+        nav a { margin-right: 15px; font-weight: bold; }
+        input, textarea, button { display: block; width: 100%; margin: 6px 0 12px; padding: 8px; box-sizing: border-box; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="categorias.html">Categorías</a>
+    <a href="proveedores.html">Proveedores</a>
+    <a href="clientes.html">Clientes</a>
+</nav>
+<h2>Proveedores (HU-ADM-02 / HU-ALM-01)</h2>
+
+<form id="formProv">
+    <input type="hidden" id="id_proveedor">
+    <input type="text" id="nombre_empresa" placeholder="Empresa proveedora *" required>
+    <input type="text" id="contacto_nombre" placeholder="Nombre de contacto">
+    <input type="text" id="telefono" placeholder="Teléfono">
+    <input type="email" id="correo" placeholder="Correo electrónico">
+    <textarea id="notas_operativas" placeholder="Notas operativas (días de entrega, condiciones)"></textarea>
+    <button type="submit">Guardar Proveedor</button>
+    <button type="button" onclick="limpiar()">Cancelar edición</button>
+</form>
+
+<table>
+    <thead><tr><th>ID</th><th>Empresa</th><th>Contacto</th><th>Teléfono</th><th>Notas</th><th>Acción</th></tr></thead>
+    <tbody id="tabla"></tbody>
+</table>
+
+<script>
+    const API = '/api/proveedores';
+
+    async function cargar() {
+        const res = await fetch(API);
+        const data = await res.json();
+        document.getElementById('tabla').innerHTML = data.map(p => `
+        <tr>
+          <td>${p.id_proveedor}</td>
+          <td>${p.nombre_empresa}</td>
+          <td>${p.contacto_nombre || ''}</td>
+          <td>${p.telefono || ''}</td>
+          <td>${p.notas_operativas || ''}</td>
+          <td><button onclick='editar(${JSON.stringify(p)})'>Editar</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function editar(p) {
+        document.getElementById('id_proveedor').value = p.id_proveedor;
+        document.getElementById('nombre_empresa').value = p.nombre_empresa;
+        document.getElementById('contacto_nombre').value = p.contacto_nombre || '';
+        document.getElementById('telefono').value = p.telefono || '';
+        document.getElementById('correo').value = p.correo || '';
+        document.getElementById('notas_operativas').value = p.notas_operativas || '';
+    }
+
+    function limpiar() {
+        document.getElementById('formProv').reset();
+        document.getElementById('id_proveedor').value = '';
+    }
+
+    document.getElementById('formProv').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('id_proveedor').value;
+        const body = {
+            nombre_empresa: document.getElementById('nombre_empresa').value,
+            contacto_nombre: document.getElementById('contacto_nombre').value,
+            telefono: document.getElementById('telefono').value,
+            correo: document.getElementById('correo').value,
+            notas_operativas: document.getElementById('notas_operativas').value
+        };
+        const res = await fetch(id ? `${API}/${id}` : API, {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            alert(err.error);
+            return;
+        }
+        limpiar();
+        cargar();
+    });
+
+    cargar();
+</script>
+</body>
+</html>
