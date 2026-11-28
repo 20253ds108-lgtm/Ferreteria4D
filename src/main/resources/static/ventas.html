@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Prueba — Ventas / Mostrador</title>
+  <style>
+    body { font-family: sans-serif; max-width: 1000px; margin: 20px auto; padding: 0 15px; }
+    nav a { margin-right: 15px; font-weight: bold; }
+    .box { border: 1px solid #ccc; padding: 15px; margin-top: 15px; background: #fafafa; }
+    .row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; align-items: end; }
+    input, select, button { width: 100%; padding: 8px; box-sizing: border-box; margin-top: 4px; }
+    label { font-size: 13px; font-weight: bold; display: block; }
+    .info-card { background: #eef3f6; border-left: 4px solid #1a4f6b; padding: 10px; margin-top: 10px; font-size: 14px; display: none; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+    th, td { border: 1px solid #ccc; padding: 7px; text-align: left; }
+    .total { text-align: right; font-size: 20px; font-weight: bold; margin-top: 10px; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="categorias.html">Categorías</a>
+  <a href="proveedores.html">Proveedores</a>
+  <a href="clientes.html">Clientes</a>
+  <a href="productos.html">Productos</a>
+  <a href="compras.html">Compras</a>
+  <a href="ventas.html">Ventas</a>
+</nav>
+
+<h2>Punto de Venta / Mostrador (HU-MOS-01, 02, 03)</h2>
+
+<div class="box">
+  <label>Cliente (opcional — dejar vacío para mostrador general)</label>
+  <select id="id_cliente"></select>
+
+  <div class="row" style="margin-top: 15px;">
+    <div>
+      <label>Producto activo *</label>
+      <select id="id_producto" onchange="mostrarInfoProducto()"></select>
+    </div>
+    <div>
+      <label id="lblCantidad">Cantidad</label>
+      <input type="number" step="0.01" id="cantidad" min="0.01" placeholder="0.00">
+    </div>
+    <div>
+      <button type="button" onclick="agregarAlCarrito()">+ Agregar a venta</button>
+    </div>
+  </div>
+
+  <div id="infoProducto" class="info-card"></div>
+
+  <table>
+    <thead>
+    <tr>
+      <th>Código</th>
+      <th>Producto</th>
+      <th>Modalidad / Unidad</th>
+      <th>Cantidad</th>
+      <th>Precio Venta</th>
+      <th>Subtotal</th>
+      <th>Quitar</th>
+    </tr>
+    </thead>
+    <tbody id="tablaCarrito"></tbody>
+  </table>
+
+  <div class="total">Total a cobrar: $<span id="totalVenta">0.00</span></div>
+  <button type="button" style="margin-top: 10px; font-weight: bold;" onclick="confirmarVenta()">
+    Confirmar Venta y Descontar Stock
+  </button>
+</div>
+
+<h3>Historial de Ventas</h3>
+<table>
+  <thead>
+  <tr>
+    <th>ID Venta</th>
+    <th>Fecha</th>
+    <th>Cliente</th>
+    <th>Total</th>
+    <th>Detalle</th>
+  </tr>
+  </thead>
+  <tbody id="tablaHistorial"></tbody>
+</table>
+
+<div id="cajaDetalle" class="box" style="display: none;">
+  <h4 id="tituloDetalle">Detalle de Venta</h4>
+  <table>
+    <thead>
+    <tr><th>Producto</th><th>Cantidad</th><th>Precio Cobrado</th><th>Subtotal</th></tr>
+    </thead>
+    <tbody id="tablaDetalle"></tbody>
+  </table>
+</div>
+
+<script>
+  let productosActivos = [];
+  let carrito = [];
+
+  async function init() {
+    await Promise.all([cargarClientes(), cargarProductosActivos(), cargarHistorial()]);
+  }
+
+  async function cargarClientes() {
+    const res = await fetch('/api/clientes');
+    const clientes = await res.json();
+    document.getElementById('id_cliente').innerHTML =
+            '<option value="">-- Mostrador general (sin cliente) --</option>' +
+            clientes.map(c => `<option value="${c.id_cliente}">${c.nombre_completo} (${c.telefono})</option>`).join('');
+  }
+
+  async function cargarProductosActivos() {
+    const res = await fetch('/api/productos/activos');
+    productosActivos = await res.json();
+    document.getElementById('id_producto').innerHTML =
+            '<option value="">-- Selecciona un producto activo --</option>' +
+            productosActivos.map(p =>
+                    `<option value="${p.id_producto}">[${p.codigo_interno}] ${p.nombre} — $${Number(p.precio_venta).toFixed(2)}</option>`
+            ).join('');
+    document.getElementById('infoProducto').style.display = 'none';
+  }
+
+  function mostrarInfoProducto() {
+    const idProd = Number(document.getElementById('id_producto').value);
+    const card = document.getElementById('infoProducto');
+    const prod = productosActivos.find(p => p.id_producto === idProd);
+
+    if (!prod) {
+      card.style.display = 'none';
+      return;
+    }
+
+    document.getElementById('lblCantidad').textContent = `Cantidad (${prod.unidad_medida})`;
+    document.getElementById('cantidad').value = prod.venta_minima;
+
+    card.innerHTML = `
+        <strong>Precio de venta:</strong> $${Number(prod.precio_venta).toFixed(2)} |
+        <strong>Existencia disponible:</strong> ${prod.existencia} ${prod.unidad_medida} |
+        <strong>Modalidad:</strong> ${prod.modalidad_venta} |
+        <strong>Venta mínima:</strong> ${prod.venta_minima} ${prod.unidad_medida}
+      `;
+    card.style.display = 'block';
+  }
+
+  function agregarAlCarrito() {
+    const idProd = Number(document.getElementById('id_producto').value);
+    const cantidad = Number(document.getElementById('cantidad').value);
+
+    if (!idProd || cantidad <= 0) {
+      alert('Selecciona un producto e ingresa una cantidad mayor a 0.');
+      return;
+    }
+
+    const prod = productosActivos.find(p => p.id_producto === idProd);
+    const existente = carrito.find(item => item.id_producto === idProd);
+    const cantidadTotal = (existente ? existente.cantidad : 0) + cantidad;
+
+    // Validación previa en interfaz (HU-MOS-02)
+    if (cantidadTotal < prod.venta_minima) {
+      alert(`No cumple la venta mínima: se requieren al menos ${prod.venta_minima} ${prod.unidad_medida}.`);
+      return;
+    }
+    if (cantidadTotal > prod.existencia) {
+      alert(`Stock insuficiente: solo hay ${prod.existencia} ${prod.unidad_medida} disponibles.`);
+      return;
+    }
+
+    if (existente) {
+      existente.cantidad = cantidadTotal;
+    } else {
+      carrito.push({
+        id_producto: prod.id_producto,
+        codigo: prod.codigo_interno,
+        nombre: prod.nombre,
+        unidad: `${prod.modalidad_venta} (${prod.unidad_medida})`,
+        cantidad: cantidad,
+        precio_venta: Number(prod.precio_venta)
+      });
+    }
+
+    renderCarrito();
+  }
+
+  function quitarRenglon(index) {
+    carrito.splice(index, 1);
+    renderCarrito();
+  }
+
+  function renderCarrito() {
+    let total = 0;
+    document.getElementById('tablaCarrito').innerHTML = carrito.map((item, idx) => {
+      const sub = item.cantidad * item.precio_venta;
+      total += sub;
+      return `
+          <tr>
+            <td>${item.codigo}</td>
+            <td>${item.nombre}</td>
+            <td>${item.unidad}</td>
+            <td>${item.cantidad}</td>
+            <td>$${item.precio_venta.toFixed(2)}</td>
+            <td>$${sub.toFixed(2)}</td>
+            <td><button type="button" onclick="quitarRenglon(${idx})">X</button></td>
+          </tr>
+        `;
+    }).join('');
+    document.getElementById('totalVenta').textContent = total.toFixed(2);
+  }
+
+  async function confirmarVenta() {
+    if (carrito.length === 0) {
+      alert('Agrega al menos un producto antes de confirmar.');
+      return;
+    }
+
+    const idCli = document.getElementById('id_cliente').value;
+    const payload = {
+      id_cliente: idCli ? Number(idCli) : null,
+      detalles: carrito.map(c => ({
+        id_producto: c.id_producto,
+        cantidad: c.cantidad
+      }))
+    };
+
+    const res = await fetch('/api/ventas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      alert(err.error);
+      return;
+    }
+
+    alert('Venta registrada e inventario descontado.');
+    carrito = [];
+    renderCarrito();
+    await cargarProductosActivos();
+    await cargarHistorial();
+  }
+
+  async function cargarHistorial() {
+    const res = await fetch('/api/ventas');
+    const ventas = await res.json();
+    document.getElementById('tablaHistorial').innerHTML = ventas.map(v => `
+        <tr>
+          <td>#${v.id_venta}</td>
+          <td>${v.fecha_venta ? v.fecha_venta.replace('T', ' ').substring(0, 19) : ''}</td>
+          <td>${v.cliente ? v.cliente.nombre_completo : 'Mostrador general'}</td>
+          <td>$${Number(v.total_venta).toFixed(2)}</td>
+          <td><button type="button" onclick="verDetalle(${v.id_venta})">Ver detalle</button></td>
+        </tr>
+      `).join('');
+  }
+
+  async function verDetalle(idVenta) {
+    const res = await fetch(`/api/ventas/${idVenta}/detalles`);
+    const detalles = await res.json();
+    document.getElementById('tituloDetalle').textContent = `Detalle de Venta #${idVenta}`;
+    document.getElementById('tablaDetalle').innerHTML = detalles.map(d => `
+        <tr>
+          <td>${d.producto ? d.producto.nombre : ''}</td>
+          <td>${d.cantidad}</td>
+          <td>$${Number(d.precio_venta_capturado).toFixed(2)}</td>
+          <td>$${Number(d.subtotal).toFixed(2)}</td>
+        </tr>
+      `).join('');
+    document.getElementById('cajaDetalle').style.display = 'block';
+  }
+
+  init();
+</script>
+</body>
+</html>
