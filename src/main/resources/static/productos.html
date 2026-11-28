@@ -2,254 +2,174 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Prueba — Productos e Inventario</title>
-    <style>
-        body { font-family: sans-serif; max-width: 1100px; margin: 20px auto; padding: 0 15px; }
-        nav a { margin-right: 15px; font-weight: bold; }
-        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        input, select, button { width: 100%; padding: 8px; box-sizing: border-box; margin-top: 4px; }
-        label { font-size: 13px; font-weight: bold; display: block; margin-top: 8px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
-        th, td { border: 1px solid #ccc; padding: 7px; text-align: left; }
-        .inactivo { background-color: #f8d7da; color: #721c24; }
-        .toolbar { margin: 15px 0; display: flex; gap: 10px; }
-        .toolbar button { width: auto; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Forja — Productos e inventario</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/productos.css">
 </head>
 <body>
-<nav>
-    <a href="categorias.html">Categorías</a>
-    <a href="proveedores.html">Proveedores</a>
-    <a href="clientes.html">Clientes</a>
-    <a href="productos.html">Productos</a>
-</nav>
+<div class="app">
 
-<h2>Catálogo de Productos e Inventario (HU-ADM-03, 04, 06 / HU-ALM-03 / HU-MOS-03)</h2>
-
-<form id="formProd">
-    <input type="hidden" id="id_producto">
-    <div class="grid">
-        <div>
-            <label>Código interno *</label>
-            <input type="text" id="codigo_interno" placeholder="Ej. TOR-001" required>
-        </div>
-        <div>
-            <label>Nombre del producto *</label>
-            <input type="text" id="nombre" placeholder="Ej. Tornillo hexagonal 1/4" required>
-        </div>
-        <div>
-            <label>Categoría *</label>
-            <select id="id_categoria" required></select>
+    <!-- Menú lateral -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-mark">F</div>
+            <div>
+                <div class="logo-name">Forja</div>
+                <div class="logo-sub">FERRETERÍA</div>
+            </div>
         </div>
 
-        <div>
-            <label>Proveedor único *</label>
-            <select id="id_proveedor" required></select>
-        </div>
-        <div>
-            <label>Modalidad de venta *</label>
-            <select id="modalidad_venta" onchange="ajustarUnidad()" required>
-                <option value="pieza">Por pieza</option>
-                <option value="medida">Por unidad de medida</option>
-            </select>
-        </div>
-        <div>
-            <label>Unidad de medida *</label>
-            <input type="text" id="unidad_medida" value="pieza" placeholder="pieza, metro, kg, litro" required>
-        </div>
+        <nav class="nav">
+            <div class="nav-group">OPERACIÓN</div>
+            <a href="resumen.html"><svg class="icon" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>Resumen</a>
+            <a href="punto-venta.html"><svg class="icon" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>Punto de venta</a>
+            <a href="productos.html" class="active" aria-current="page"><svg class="icon" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></svg>Productos</a>
+            <a href="categorias.html"><svg class="icon" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>Categorías</a>
+            <a href="compras.html"><svg class="icon" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>Compras</a>
+            <a href="inventario.html"><svg class="icon" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>Inventario</a>
+            <a href="proveedores.html"><svg class="icon" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>Proveedores</a>
+            <a href="clientes.html"><svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Clientes</a>
 
-        <div>
-            <label>Precio proveedor ($) *</label>
-            <input type="number" step="0.01" id="precio_proveedor" required>
-        </div>
-        <div>
-            <label>Precio venta ($) *</label>
-            <input type="number" step="0.01" id="precio_venta" required>
-        </div>
-        <div>
-            <label>Venta mínima *</label>
-            <input type="number" step="0.01" id="venta_minima" value="1" required>
-        </div>
+            <div class="nav-group">ADMINISTRACIÓN</div>
+            <a href="usuarios.html"><svg class="icon" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Usuarios y roles</a>
+            <a href="configuracion.html"><svg class="icon" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Configuración</a>
+        </nav>
 
-        <div>
-            <label>Existencia inicial *</label>
-            <input type="number" step="0.01" id="existencia" value="0" required>
+        <div class="sidebar-status">
+            <span class="status-dot"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <div>Sucursal Centro<small>Caja 02 · En línea</small></div>
         </div>
-        <div>
-            <label>Ubicación en anaquel</label>
-            <input type="text" id="ubicacion" placeholder="Ej. Pasillo A - Estante 2">
-        </div>
-        <div>
-            <label>Estado</label>
-            <select id="activo">
-                <option value="true">Activo</option>
-                <option value="false">Inactivo</option>
-            </select>
-        </div>
+    </aside>
+
+    <!-- Contenido -->
+    <div class="main">
+        <header class="topbar">
+            <div class="crumbs">
+                Operación
+                <svg class="icon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+                <strong>Productos</strong>
+            </div>
+            <div class="topbar-right">
+                <span class="bell" aria-label="Notificaciones"><svg class="icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+                <div class="user">
+                    <div class="avatar" id="userAvatar">AM</div>
+                    <div>
+                        <div class="user-name" id="userName">Ana Martínez</div>
+                        <div class="user-role" id="userRole">Administradora</div>
+                    </div>
+                    <svg class="icon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+            <!-- HU-ADM-03, 04, 06 / HU-ALM-03 / HU-MOS-03 -->
+            <section class="card form-card">
+                <h1>Productos</h1>
+
+                <form id="formProd">
+                    <input type="hidden" id="id_producto">
+                    <div class="grid">
+                        <div class="c3">
+                            <label for="nombre">Nombre del producto <span class="req">*</span></label>
+                            <input type="text" id="nombre" placeholder="Ej. Tornillo hexagonal 1/4" required>
+                        </div>
+                        <div class="c3">
+                            <label for="codigo_interno">Código interno / SKU <span class="req">*</span></label>
+                            <input type="text" id="codigo_interno" placeholder="Ej. TOR-001" required>
+                        </div>
+                        <div class="c3">
+                            <label for="id_categoria">Categoría <span class="req">*</span></label>
+                            <select id="id_categoria" required></select>
+                        </div>
+                        <div class="c3">
+                            <label for="id_proveedor">Proveedor único <span class="req">*</span></label>
+                            <select id="id_proveedor" required></select>
+                        </div>
+
+                        <div class="c2">
+                            <label for="modalidad_venta">Modalidad de venta <span class="req">*</span><small>(Por pieza / Por unidad de medida)</small></label>
+                            <select id="modalidad_venta" required>
+                                <option value="pieza">Por pieza</option>
+                                <option value="medida">Por unidad de medida</option>
+                            </select>
+                        </div>
+                        <div class="c2">
+                            <label for="unidad_medida">Unidad de medida <span class="req">*</span><small>(pieza, metro, kg, litro)</small></label>
+                            <input type="text" id="unidad_medida" value="pieza" placeholder="pieza, metro, kg, litro" required>
+                        </div>
+                        <div class="c2">
+                            <label for="precio_proveedor">Precio proveedor ($) <span class="req">*</span></label>
+                            <input type="number" step="0.01" id="precio_proveedor" required>
+                        </div>
+                        <div class="c2">
+                            <label for="precio_venta">Precio venta ($) <span class="req">*</span></label>
+                            <input type="number" step="0.01" id="precio_venta" required>
+                        </div>
+                        <div class="c2">
+                            <label for="venta_minima">Venta mínima <span class="req">*</span></label>
+                            <input type="number" step="0.01" id="venta_minima" value="1" required>
+                        </div>
+                        <div class="c2">
+                            <label for="activo">Estado <small>(Activo / Inactivo)</small></label>
+                            <select id="activo">
+                                <option value="true">Activo</option>
+                                <option value="false">Inactivo</option>
+                            </select>
+                        </div>
+
+                        <div class="c3">
+                            <label for="existencia">Existencia inicial <span class="req">*</span></label>
+                            <input type="number" step="0.01" id="existencia" value="0" required>
+                        </div>
+                        <div class="c5">
+                            <label for="ubicacion">Ubicación en anaquel</label>
+                            <input type="text" id="ubicacion" placeholder="Ej. Pasillo A - Estante 2">
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Guardar Producto</button>
+                        <button type="button" class="btn btn-outline" id="btnCancelar">Cancelar edición</button>
+                    </div>
+                </form>
+            </section>
+
+            <div class="toolbar">
+                <button type="button" class="btn btn-outline is-active" data-endpoint="/api/productos">Ver todos <small>Admin / Almacén</small></button>
+                <button type="button" class="btn btn-outline" data-endpoint="/api/productos/activos">Ver solo activos <small>Mostrador</small></button>
+            </div>
+
+            <section class="card table-card">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th>Categoría</th>
+                        <th>Proveedor único</th>
+                        <th>Modalidad / Unidad</th>
+                        <th>P. Proveedor</th>
+                        <th>P. Venta</th>
+                        <th>Venta Mín.</th>
+                        <th>Stock</th>
+                        <th>Ubicación</th>
+                        <th>Estado</th>
+                        <th>Acción</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tabla"></tbody>
+                </table>
+            </section>
+        </main>
     </div>
-
-    <div style="margin-top: 12px; display: flex; gap: 10px;">
-        <button type="submit">Guardar Producto</button>
-        <button type="button" onclick="limpiar()">Cancelar edición</button>
-    </div>
-</form>
-
-<div class="toolbar">
-    <button onclick="cargarProductos('/api/productos')">Ver Todos (Admin / Almacén)</button>
-    <button onclick="cargarProductos('/api/productos/activos')">Ver Solo Activos (Mostrador HU-MOS-03)</button>
 </div>
 
-<table>
-    <thead>
-    <tr>
-        <th>Código</th>
-        <th>Producto</th>
-        <th>Categoría</th>
-        <th>Proveedor</th>
-        <th>Modalidad / Unidad</th>
-        <th>P. Prov</th>
-        <th>P. Venta</th>
-        <th>Mínima</th>
-        <th>Stock</th>
-        <th>Ubicación</th>
-        <th>Estado</th>
-        <th>Acciones</th>
-    </tr>
-    </thead>
-    <tbody id="tabla"></tbody>
-</table>
-
-<script>
-    const API = '/api/productos';
-
-    async function cargarCatalogos() {
-        const [resCat, resProv] = await Promise.all([
-            fetch('/api/categorias'),
-            fetch('/api/proveedores')
-        ]);
-        const categorias = await resCat.json();
-        const proveedores = await resProv.json();
-
-        document.getElementById('id_categoria').innerHTML =
-            '<option value="">-- Selecciona categoría --</option>' +
-            categorias.map(c => `<option value="${c.id_categoria}">${c.nombre_categoria}</option>`).join('');
-
-        document.getElementById('id_proveedor').innerHTML =
-            '<option value="">-- Selecciona proveedor --</option>' +
-            proveedores.map(p => `<option value="${p.id_proveedor}">${p.nombre_empresa}</option>`).join('');
-    }
-
-    function ajustarUnidad() {
-        const mod = document.getElementById('modalidad_venta').value;
-        const unidad = document.getElementById('unidad_medida');
-        if (mod === 'pieza') {
-            unidad.value = 'pieza';
-        } else if (unidad.value === 'pieza') {
-            unidad.value = '';
-            unidad.placeholder = 'metro, kg, litro...';
-        }
-    }
-
-    async function cargarProductos(endpoint = API) {
-        const res = await fetch(endpoint);
-        const data = await res.json();
-        document.getElementById('tabla').innerHTML = data.map(p => `
-        <tr class="${p.activo ? '' : 'inactivo'}">
-          <td>${p.codigo_interno}</td>
-          <td>${p.nombre}</td>
-          <td>${p.categoria ? p.categoria.nombre_categoria : ''}</td>
-          <td>${p.proveedor ? p.proveedor.nombre_empresa : ''}</td>
-          <td>${p.modalidad_venta} (${p.unidad_medida})</td>
-          <td>$${p.precio_proveedor}</td>
-          <td>$${p.precio_venta}</td>
-          <td>${p.venta_minima}</td>
-          <td><strong>${p.existencia}</strong></td>
-          <td>${p.ubicacion || '-'}</td>
-          <td>${p.activo ? 'Activo' : 'Inactivo'}</td>
-          <td>
-            <button onclick='editar(${JSON.stringify(p)})'>Editar</button>
-            <button onclick='toggleEstado(${p.id_producto}, ${!p.activo})'>
-              ${p.activo ? 'Desactivar' : 'Activar'}
-            </button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function editar(p) {
-        document.getElementById('id_producto').value = p.id_producto;
-        document.getElementById('codigo_interno').value = p.codigo_interno;
-        document.getElementById('nombre').value = p.nombre;
-        document.getElementById('id_categoria').value = p.categoria.id_categoria;
-        document.getElementById('id_proveedor').value = p.proveedor.id_proveedor;
-        document.getElementById('modalidad_venta').value = p.modalidad_venta;
-        document.getElementById('unidad_medida').value = p.unidad_medida;
-        document.getElementById('precio_proveedor').value = p.precio_proveedor;
-        document.getElementById('precio_venta').value = p.precio_venta;
-        document.getElementById('venta_minima').value = p.venta_minima;
-        document.getElementById('existencia').value = p.existencia;
-        document.getElementById('ubicacion').value = p.ubicacion || '';
-        document.getElementById('activo').value = String(p.activo);
-    }
-
-    function limpiar() {
-        document.getElementById('formProd').reset();
-        document.getElementById('id_producto').value = '';
-        document.getElementById('unidad_medida').value = 'pieza';
-        document.getElementById('venta_minima').value = '1';
-        document.getElementById('existencia').value = '0';
-    }
-
-    async function toggleEstado(id, nuevoEstado) {
-        const res = await fetch(`${API}/${id}/estado`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ activo: nuevoEstado })
-        });
-        if (!res.ok) {
-            const err = await res.json();
-            alert(err.error);
-            return;
-        }
-        cargarProductos();
-    }
-
-    document.getElementById('formProd').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const id = document.getElementById('id_producto').value;
-        const body = {
-            codigo_interno: document.getElementById('codigo_interno').value,
-            nombre: document.getElementById('nombre').value,
-            categoria: { id_categoria: Number(document.getElementById('id_categoria').value) },
-            proveedor: { id_proveedor: Number(document.getElementById('id_proveedor').value) },
-            modalidad_venta: document.getElementById('modalidad_venta').value,
-            unidad_medida: document.getElementById('unidad_medida').value,
-            precio_proveedor: Number(document.getElementById('precio_proveedor').value),
-            precio_venta: Number(document.getElementById('precio_venta').value),
-            venta_minima: Number(document.getElementById('venta_minima').value),
-            existencia: Number(document.getElementById('existencia').value),
-            ubicacion: document.getElementById('ubicacion').value,
-            activo: document.getElementById('activo').value === 'true'
-        };
-
-        const res = await fetch(id ? `${API}/${id}` : API, {
-            method: id ? 'PUT' : 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        });
-
-        if (!res.ok) {
-            const err = await res.json();
-            alert(err.error);
-            return;
-        }
-
-        limpiar();
-        cargarProductos();
-    });
-
-    cargarCatalogos();
-    cargarProductos();
-</script>
+<script src="js/productos.js"></script>
 </body>
 </html>
