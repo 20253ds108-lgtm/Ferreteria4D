@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Prueba — Usuarios del Sistema</title>
+    <style>
+        body { font-family: sans-serif; max-width: 950px; margin: 20px auto; padding: 0 15px; }
+        nav a { margin-right: 15px; font-weight: bold; }
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        input, select, button { width: 100%; padding: 8px; box-sizing: border-box; margin-top: 4px; }
+        label { font-size: 13px; font-weight: bold; display: block; margin-top: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
+        th, td { border: 1px solid #ccc; padding: 7px; text-align: left; }
+        .inactivo { background-color: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="login.html">Login</a>
+    <a href="usuarios.html">Usuarios</a>
+    <a href="categorias.html">Categorías</a>
+    <a href="proveedores.html">Proveedores</a>
+    <a href="clientes.html">Clientes</a>
+    <a href="productos.html">Productos</a>
+    <a href="compras.html">Compras</a>
+    <a href="ventas.html">Ventas</a>
+</nav>
+
+<h2>Gestión de Usuarios del Sistema (HU-ADM-01)</h2>
+
+<form id="formUser">
+    <input type="hidden" id="id_usuario">
+    <div class="grid">
+        <div>
+            <label>Nombre completo *</label>
+            <input type="text" id="nombre_completo" required>
+        </div>
+        <div>
+            <label>Correo electrónico *</label>
+            <input type="email" id="correo" required>
+        </div>
+        <div>
+            <label>Contraseña (en edición dejar vacío para conservar)</label>
+            <input type="password" id="contrasena">
+        </div>
+        <div>
+            <label>Rol *</label>
+            <select id="rol" required>
+                <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+                <option value="CAJERO">CAJERO</option>
+                <option value="VENDEDOR">VENDEDOR</option>
+                <option value="ALMACENISTA">ALMACENISTA</option>
+            </select>
+        </div>
+        <div>
+            <label>Estado</label>
+            <select id="activo">
+                <option value="true">Activo</option>
+                <option value="false">Inactivo</option>
+            </select>
+        </div>
+    </div>
+
+    <div style="margin-top: 12px; display: flex; gap: 10px;">
+        <button type="submit">Guardar Usuario</button>
+        <button type="button" onclick="limpiar()">Cancelar edición</button>
+    </div>
+</form>
+
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Correo</th>
+        <th>Rol</th>
+        <th>Estado</th>
+        <th>Acciones</th>
+    </tr>
+    </thead>
+    <tbody id="tabla"></tbody>
+</table>
+
+<script>
+    const API = '/api/usuarios';
+
+    async function cargar() {
+        const res = await fetch(API);
+        const data = await res.json();
+        document.getElementById('tabla').innerHTML = data.map(u => `
+        <tr class="${u.activo ? '' : 'inactivo'}">
+          <td>${u.id_usuario}</td>
+          <td>${u.nombre_completo}</td>
+          <td>${u.correo}</td>
+          <td>${u.rol}</td>
+          <td>${u.activo ? 'Activo' : 'Inactivo'}</td>
+          <td>
+            <button onclick='editar(${JSON.stringify(u)})'>Editar</button>
+            <button onclick='toggleEstado(${u.id_usuario}, ${!u.activo})'>
+              ${u.activo ? 'Desactivar' : 'Activar'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function editar(u) {
+        document.getElementById('id_usuario').value = u.id_usuario;
+        document.getElementById('nombre_completo').value = u.nombre_completo;
+        document.getElementById('correo').value = u.correo;
+        document.getElementById('contrasena').value = '';
+        document.getElementById('rol').value = u.rol;
+        document.getElementById('activo').value = String(u.activo);
+    }
+
+    function limpiar() {
+        document.getElementById('formUser').reset();
+        document.getElementById('id_usuario').value = '';
+    }
+
+    async function toggleEstado(id, nuevoEstado) {
+        const res = await fetch(`${API}/${id}/estado`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ activo: nuevoEstado })
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            alert(err.error);
+            return;
+        }
+        cargar();
+    }
+
+    document.getElementById('formUser').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('id_usuario').value;
+        const body = {
+            nombre_completo: document.getElementById('nombre_completo').value,
+            correo: document.getElementById('correo').value,
+            contrasena: document.getElementById('contrasena').value,
+            rol: document.getElementById('rol').value,
+            activo: document.getElementById('activo').value === 'true'
+        };
+
+        const res = await fetch(id ? `${API}/${id}` : API, {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+
+        if (!res.ok) {
+            const err = await res.json();
+            alert(err.error);
+            return;
+        }
+
+        limpiar();
+        cargar();
+    });
+
+    cargar();
+</script>
+</body>
+</html>

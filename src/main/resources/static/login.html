@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Prueba — Login</title>
+    <style>
+        body { font-family: sans-serif; max-width: 450px; margin: 40px auto; padding: 0 15px; }
+        .box { border: 1px solid #ccc; padding: 20px; background: #fafafa; }
+        input, button { width: 100%; padding: 9px; box-sizing: border-box; margin: 6px 0 14px; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2>Iniciar Sesión</h2>
+    <p style="font-size: 13px; color: #555;">Admin inicial: <strong>admin@ferreteria.com</strong> / <strong>admin123</strong></p>
+    <form id="formLogin">
+        <label>Correo electrónico</label>
+        <input type="email" id="correo" required>
+
+        <label>Contraseña</label>
+        <input type="password" id="contrasena" required>
+
+        <button type="submit">Entrar</button>
+    </form>
+</div>
+
+<script>
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const body = {
+            correo: document.getElementById('correo').value,
+            contrasena: document.getElementById('contrasena').value
+        };
+
+        const res = await fetch('/api/usuarios/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            alert(data.error);
+            return;
+        }
+
+        localStorage.setItem('usuarioActivo', JSON.stringify(data));
+        window.location.href = 'productos.html';
+    });
+</script>
+</body>
+</html>
