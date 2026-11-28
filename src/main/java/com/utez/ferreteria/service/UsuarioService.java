@@ -19,6 +19,7 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
 
     //Esto es solo para pruebas por lo que se crea un usuario administrador por defecto al iniciar la aplicacion
+    //Borrenlo despues de probar la aplicacion, o cambienlo por un metodo de creacion de usuarios mas seguro
     @PostConstruct
     public void initAdminPorDefecto() {
         if (usuarioRepository.count() == 0) {
